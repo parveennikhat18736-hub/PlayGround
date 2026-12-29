@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="description" content="Skybreaker: a 2 km browser flight-combat run through mountains, a neon city and a hostile fleet of nine warships." />
+  <title>SKYBREAKER — The 2 KM Run</title>
+  <link rel="preload" href="./vendor/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./vendor/fonts/barlow-condensed-800-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas" aria-label="Skybreaker 3D flight combat game"></canvas>
+  <div id="damage-vignette" aria-hidden="true"></div>
+
+  <!-- ============================== IN-MISSION HUD ============================== -->
+  <div id="hud" aria-live="off">
+    <header class="hud-top">
+      <div class="hud-id">
+        <div class="brand-glyph">V</div>
+        <div>
+          <div class="hud-callsign">SKYBREAKER <span>SB-01</span></div>
+          <div class="hud-sub">F/A VECTOR · 2 KM RUN</div>
+        </div>
+      </div>
+
+      <div class="course">
+        <div class="course-head">
+          <span class="course-label">COURSE PROGRESS</span>
+          <span class="course-readout"><b id="course-dist">0000</b> M <em>/ 2.0 KM</em></span>
+        </div>
+        <div class="course-track">
+          <div class="course-seg seg1"><span>MOUNTAINS <i>0–0.65</i></span></div>
+          <div class="course-seg seg2"><span>CITY <i>0.65–1.30</i></span></div>
+          <div class="course-seg seg3"><span>FLEET <i>1.30–2.00</i></span></div>
+          <div id="course-marker" aria-hidden="true">
+            <svg viewBox="0 0 30 30"><path d="M15 2 L26 26 L15 20 L4 26 Z" /></svg>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="sector-chip" class="sector-chip" data-sector="1">
+      <span class="sc-num" id="sector-num">01</span>
+      <div class="sc-text">
+        <b id="sector-name">MOUNTAIN PASS</b>
+        <span id="sector-tag">EAGLE RANGE</span>
+      </div>
+    </div>
+
+    <div id="fleet-panel" class="fleet-panel">
+      <div class="fp-head"><span>HOSTILE FLEET</span><b id="fleet-count">9 / 9</b></div>
+      <div id="fleet-pips" class="fleet-pips" aria-hidden="true"></div>
+    </div>
+
+    <div id="sector-banner" class="sector-banner" aria-live="polite">
+      <div class="sb-line"></div>
+      <div class="sb-kicker" id="sb-kicker">SECTOR 01 // 0.00 – 0.65 KM</div>
+      <div class="sb-title" id="sb-title">MOUNTAIN PASS</div>
+      <div class="sb-sub" id="sb-sub">EAGLE RANGE · STAY LOW, FLY FAST</div>
+    </div>
+
+    <div id="target-layer">
+      <div id="enemy-tags"></div>
+      <div id="target-box">
+        <i class="tb-corner tl"></i><i class="tb-corner tr"></i><i class="tb-corner bl"></i><i class="tb-corner br"></i>
+        <div class="tb-label">
+          <div class="tb-name-row"><span id="tb-id">D-01</span><strong id="tb-name">RIPTIDE</strong><em id="tb-class">DESTROYER</em></div>
+          <div class="tb-meta"><span id="tb-dist">000 M</span><span class="tb-lock"><i id="tb-lock-fill"></i></span><b id="tb-state">LOCKING</b></div>
+        </div>
+        <div class="tb-hp"><i id="tb-hp-fill"></i></div>
+      </div>
+    </div>
+
+    <div id="reticle" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="19" class="ret-ring" />
+        <circle cx="50" cy="50" r="2.4" class="ret-dot" />
+        <path d="M50 12v15 M50 73v15 M12 50h15 M73 50h15" class="ret-ticks" />
+        <path d="M24 24l7 7 M76 24l-7 7 M24 76l7-7 M76 76l-7-7" class="ret-corners" />
+      </svg>
+    </div>
+    <div id="hit-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <div id="incoming-warning" class="hud-warning incoming">⚠ INCOMING FLAK — EVADE</div>
+    <div id="boundary-warning" class="hud-warning boundary">RETURN TO COMBAT ZONE</div>
+    <div id="low-hull-warning" class="hud-warning low-hull">HULL CRITICAL</div>
+
+    <div class="hud-left-bottom">
+      <div id="hull-panel" class="hull-panel">
+        <div class="hp-head"><span>HULL INTEGRITY</span><b id="hull-text">100%</b></div>
+        <div class="bar hp-bar"><i id="hull-fill"></i></div>
+        <div class="mini-tags"><span>AIRFRAME OK</span><span>2 × AIM-9 · 30MM</span></div>
+      </div>
+      <div class="radar-wrap">
+        <canvas id="radar"></canvas>
+        <div class="radar-cap">TACTICAL RADAR · 1 KM</div>
+      </div>
+    </div>
+
+    <div class="hud-right-bottom">
+      <div id="speed-panel" class="speed-panel">
+        <div class="sp-main"><span class="sp-label">SPEED</span><span class="sp-digits" id="speed-value">050</span><span class="sp-unit">M/S</span></div>
+        <div class="bar boost-bar"><i id="boost-fill"></i></div>
+        <div class="sp-sub"><span>AFTERBURNER</span><span class="sp-key">SHIFT</span></div>
+      </div>
+      <div id="missile-panel" class="weapon-panel">
+        <div class="wp-row"><span class="wp-key">30MM</span><span class="wp-name">CANNON</span><span class="wp-val">∞</span></div>
+        <div class="wp-row"><span class="wp-key">AIM-9</span><span class="wp-name">MISSILES</span><span class="wp-val" id="missile-count">12/18</span></div>
+      </div>
+    </div>
+
+    <div id="radio" class="radio">
+      <span class="radio-tag" id="radio-speaker">COMMAND</span>
+      <span class="radio-text" id="radio-text"></span>
+    </div>
+
+    <div id="controls-hint" class="controls-hint">
+      <span><kbd>W</kbd><kbd>S</kbd> PITCH</span>
+      <span><kbd>A</kbd><kbd>D</kbd> TURN</span>
+      <span><kbd>SHIFT</kbd> BOOST</span>
+      <span><kbd>SPACE</kbd> FIRE</span>
+      <span><kbd>F</kbd> MISSILE</span>
+      <span><kbd>C</kbd> BRAKE</span>
+    </div>
+
+    <div id="kill-feed" class="kill-feed" aria-live="polite"></div>
+
+    <div id="touch-controls">
+      <div id="joystick" aria-label="Flight stick: drag to pitch and turn">
+        <div class="joy-ring"></div>
+        <div class="joy-cross"></div>
+        <div id="joystick-knob"></div>
+        <span class="joy-label">FLIGHT STICK</span>
+      </div>
+      <div class="touch-buttons">
+        <button id="btn-boost" class="touch-btn boost" aria-label="Boost">BOOST</button>
+        <button id="btn-touch-missile" class="touch-btn missile" aria-label="Fire missile">MSL <b id="touch-msl-count">12</b></button>
+        <button id="btn-fire" class="touch-btn fire" aria-label="Fire cannon">FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="btn-pause" class="icon-btn pause-btn" aria-label="Pause mission"><i></i><i></i></button>
+  <button class="audio-toggle icon-btn" aria-label="Toggle sound" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path class="wave1" d="M16 8.5c1.6 1.8 1.6 5.2 0 7" /><path class="wave2" d="M18.6 6c3 3.3 3 8.7 0 12" /><path class="slash" d="M3 3l18 18" /></svg>
+    <span class="at-label">SOUND ON</span>
+  </button>
+
+  <!-- ============================== MAIN MENU ============================== -->
+  <section id="menu" class="overlay menu active">
+    <div class="menu-scrim"></div>
+    <header class="menu-top">
+      <div class="menu-brand">
+        <span class="brand-glyph">V</span>
+        <div><b>VECTOR AIR COMMAND</b><small>OPERATION IRON TIDE · 2096</small></div>
+      </div>
+      <div class="menu-meta"><span>MISSION 01</span><i></i><span>2.0 KM RUN</span></div>
+    </header>
+
+    <main class="menu-main">
+      <div class="menu-eyebrow"><span class="eyebrow-line"></span> FLIGHT COMBAT // PLAYABLE IN BROWSER</div>
+      <h1 class="menu-title"><span>SKY</span><span>BREAKER</span></h1>
+      <p class="menu-tagline">Two kilometres. Three kill zones. <em>One hostile fleet.</em></p>
+      <p class="menu-desc">Thread the mountain pass, scream through Neo Harbor's neon canyon, then take on nine warships waiting off the coast. They shoot back.</p>
+
+      <div class="route-card">
+        <div class="route-item">
+          <span class="ri-num">01</span>
+          <div class="ri-text"><b>MOUNTAIN PASS</b><small>0 – 0.65 km · Eagle Range</small></div>
+          <span class="ri-icon">▲</span>
+        </div>
+        <span class="route-arrow">→</span>
+        <div class="route-item">
+          <span class="ri-num">02</span>
+          <div class="ri-text"><b>NEO HARBOR</b><small>0.65 – 1.30 km · Glass District</small></div>
+          <span class="ri-icon city">▥</span>
+        </div>
+        <span class="route-arrow">→</span>
+        <div class="route-item danger">
+          <span class="ri-num">03</span>
+          <div class="ri-text"><b>IRON TIDE FLEET</b><small>1.30 – 2.00 km · 9 warships</small></div>
+          <span class="ri-icon">⚓</span>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-launch" class="btn btn-primary btn-launch">
+          <span class="bp-icon">▶</span>
+          <span class="bp-text"><b>LAUNCH MISSION</b><small>CLICK OR PRESS ENTER</small></span>
+        </button>
+        <div class="menu-keys">
+          <span class="mk-title">CONTROLS</span>
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> FLY</span>
+          <span><kbd>SHIFT</kbd> BOOST</span>
+          <span><kbd>SPACE</kbd> FIRE</span>
+          <span><kbd>F</kbd> MISSILE</span>
+        </div>
+      </div>
+      <div class="menu-touch-note">TOUCH CONTROLS: drag the flight stick · hold <b>FIRE</b> · tap <b>MSL</b> · <b>BOOST</b> to evade</div>
+    </main>
+
+    <footer class="menu-foot">
+      <span><i class="dot"></i> LIVE SCENIC FLYOVER</span>
+      <span>KEYBOARD + TOUCH · NO DOWNLOADS</span>
+      <span>SB-01 // CLEARED FOR LAUNCH</span>
+    </footer>
+  </section>
+
+  <!-- ============================== PAUSE ============================== -->
+  <section id="pause" class="overlay modal-overlay">
+    <div class="modal-card pause-card">
+      <div class="rc-top"><span class="rc-badge">MISSION PAUSED</span><span class="rc-mission">MISSION 01 // 2 KM RUN</span></div>
+      <h2>HOLDING PATTERN</h2>
+      <p>The sky can wait. Your run is frozen exactly where you left it.</p>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn btn-primary"><span class="bp-text"><b>RESUME FLIGHT</b><small>ESC / P</small></span></button>
+        <button id="btn-pause-restart" class="btn btn-ghost">RESTART RUN</button>
+        <button id="btn-pause-menu" class="btn btn-ghost">ABORT TO MENU</button>
+      </div>
+      <div class="pause-keys">
+        <span><kbd>W</kbd><kbd>S</kbd> Pitch</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span><span><kbd>Q</kbd><kbd>E</kbd> Roll</span><span><kbd>SHIFT</kbd> Boost</span><span><kbd>SPACE</kbd> Cannon</span><span><kbd>F</kbd> Missile</span><span><kbd>C</kbd> Air brake</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== RESULT ============================== -->
+  <section id="result" class="overlay modal-overlay result">
+    <div class="modal-card result-card">
+      <div class="rc-top"><span class="rc-badge" id="result-kicker">MISSION COMPLETE</span><span class="rc-mission">MISSION 01 // 2 KM RUN</span></div>
+      <div class="rc-title-row">
+        <h2 id="result-title">IRON TIDE BROKEN</h2>
+        <div class="rank-badge"><span>RANK</span><b id="result-rank" data-rank="A">A</b></div>
+      </div>
+      <p id="result-sub">All nine warships destroyed. The strait is open.</p>
+      <div class="stats-grid">
+        <div class="stat"><small>FLIGHT TIME</small><b id="stat-time">00:00</b></div>
+        <div class="stat"><small>WARSHIPS SUNK</small><b id="stat-ships">0 / 9</b></div>
+        <div class="stat"><small>HULL REMAINING</small><b id="stat-hull">0%</b></div>
+        <div class="stat"><small>CANNON ACCURACY</small><b id="stat-acc">0%</b></div>
+        <div class="stat wide"><small>FINAL SCORE</small><b id="stat-score">0</b></div>
+      </div>
+      <div class="result-actions">
+        <button id="btn-retry" class="btn btn-primary"><span class="bp-icon">↻</span><span class="bp-text"><b>FLY AGAIN</b><small>ENTER TO RELAUNCH</small></span></button>
+        <button id="btn-menu" class="btn btn-ghost">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="webgl-error" class="webgl-error">
+    <div>
+      <b>WEBGL UNAVAILABLE</b>
+      <p>Skybreaker needs a browser with WebGL enabled. Try Chrome, Edge, Firefox or Safari with hardware acceleration turned on.</p>
+    </div>
+  </div>
+  <noscript><div class="noscript">Skybreaker needs JavaScript enabled to fly. Please enable JavaScript and reload.</div></noscript>
+</div>
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>
