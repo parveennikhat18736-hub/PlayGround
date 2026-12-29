@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Vice District</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="top-left">
+      <div class="wanted" id="wanted"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+      <div class="district" id="district">VICE CITY · OCEAN DRIVE</div>
+    </div>
+    <div class="top-right">
+      <div class="money" id="money">$000250</div>
+      <div class="health-row"><span class="heart">♥</span><div class="health"><i id="health"></i></div></div>
+    </div>
+  </div>
+
+  <div id="mission">
+    <div class="mission-tag">MISSION</div>
+    <div class="mission-title">THE SUNSET RUN</div>
+    <div class="mission-copy" id="missionCopy">Collect the briefcase</div>
+  </div>
+
+  <div id="speedometer">
+    <div class="speed" id="speed">000</div>
+    <div class="unit">KM/H</div>
+  </div>
+
+  <div id="minimap">
+    <canvas id="map" width="190" height="190"></canvas>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel"><h1>VICE DISTRICT</h1><p>THE CITY NEVER SLEEPS</p><button id="resume">RESUME</button></div>
+  </div>
+
+  <div id="start" class="overlay">
+    <div class="panel title-panel">
+      <div class="title-small">WELCOME TO</div>
+      <h1><span>VICE</span> DISTRICT</h1>
+      <p>1986 · OPEN WORLD · SUNSET BLVD</p>
+      <button id="play">START THE NIGHT</button>
+      <div class="controls">WASD / ARROWS · ENTER ENTERS CARS · P PAUSES</div>
+    </div>
+  </div>
+
+  <div id="mobile">
+    <div class="steer"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div>
+    <div class="pedals"><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
